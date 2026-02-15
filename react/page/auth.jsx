@@ -12,18 +12,24 @@ export default function Auth() {
     password_confirmation: '' 
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    setError('');
+    if (errors[name]) {
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
   };
 
   const handleSubmit = async (e) => {
   e.preventDefault();
   setLoading(true);
-  setError('');
+  setErrors({});
 
   try {
     const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
@@ -48,7 +54,6 @@ export default function Auth() {
       body: JSON.stringify(payload),
     });
 
-    // ADD THESE LINES
     const text = await response.text();
     console.log('Raw response:', text);
     
@@ -57,7 +62,16 @@ export default function Auth() {
       console.log('Parsed data:', data);
       
       if (!data.success) {
-        setError(data.message || 'An error occurred');
+        // Handle field-specific errors
+        if (data.errors && typeof data.errors === "object") {
+          const formattedErrors = {};
+          for (const [key, value] of Object.entries(data.errors)) {
+            formattedErrors[key] = Array.isArray(value) ? value[0] : value;
+          }
+          setErrors(formattedErrors);
+        } else {
+          setErrors({ general: data.message || 'An error occurred' });
+        }
         return;
       }
 
@@ -65,11 +79,11 @@ export default function Auth() {
       navigate('/dashboard');
     } catch (parseErr) {
       console.error('JSON parse error. Response was:', text);
-      setError('Server error: ' + text.substring(0, 100));
+      setErrors({ general: 'Server error: ' + text.substring(0, 100) });
     }
 
   } catch (err) {
-    setError('Network error. Please try again.');
+    setErrors({ general: 'Network error. Please try again.' });
     console.error('Auth error:', err);
   } finally {
     setLoading(false);
@@ -110,9 +124,9 @@ export default function Auth() {
             {mode === 'signup' ? 'Sign Up' : 'Login'}
           </h1>
 
-          {error && (
+          {errors.general && (
             <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 text-xs rounded">
-              {error}
+              {errors.general}
             </div>
           )}
 
@@ -129,6 +143,9 @@ export default function Auth() {
                   placeholder=""
                   required
                 />
+                {errors.username && (
+                  <p className="text-red-500 text-xs mt-1">{errors.username}</p>
+                )}
               </div>
             )}
 
@@ -143,6 +160,9 @@ export default function Auth() {
                 placeholder=""
                 required
               />
+              {errors.email && (
+                <p className="text-red-500 text-xs mt-1">{errors.email}</p>
+              )}
             </div>
 
             <div>
@@ -156,6 +176,9 @@ export default function Auth() {
                 placeholder=""
                 required
               />
+              {errors.password && (
+                <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+              )}
             </div>
 
             {mode === 'signup' && (
@@ -170,6 +193,9 @@ export default function Auth() {
                   placeholder=""
                   required
                 />
+                {errors.password_confirmation && (
+                  <p className="text-red-500 text-xs mt-1">{errors.password_confirmation}</p>
+                )}
               </div>
             )}
 
