@@ -27,6 +27,7 @@ class EUController extends Controller
             'name' => $request->username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'user',
         ]);
 
         return response()->json([
@@ -60,7 +61,7 @@ class EUController extends Controller
         }
 
         Auth::login($user);
-        
+        $request->session()->regenerate();
 
         return response()->json([
             'success' => true,
@@ -69,10 +70,12 @@ class EUController extends Controller
         ]);
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-       
         Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        
         return response()->json([
             'success' => true,
             'message' => 'Logged out',
@@ -91,6 +94,13 @@ class EUController extends Controller
         return response()->json([
             'success' => true,
             'data' => Auth::user(),
+        ]);
+    }
+
+    public function getUsers(){
+        $users = EUModel::all();
+        return response()->json([
+            'data' => $users
         ]);
     }
 }

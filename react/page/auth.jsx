@@ -55,11 +55,9 @@ export default function Auth() {
     });
 
     const text = await response.text();
-    console.log('Raw response:', text);
     
     try {
       const data = JSON.parse(text);
-      console.log('Parsed data:', data);
       
       if (!data.success) {
         // Handle field-specific errors

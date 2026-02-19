@@ -20,8 +20,7 @@ export default function Settings() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log('Form submitted:', formData);
-    // Add API call here
+    // TODO: wire API call for profile updates
   };
 
   return (

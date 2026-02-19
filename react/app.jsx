@@ -7,6 +7,7 @@ import Landing from "./page/index"
 import Dashboard from "./page/main"
 import Settings from "./page/settings"
 import Stocks from "./page/stocks"
+import Users from "./page/users"
 
 createRoot(document.getElementById('app')).render(
   <ThemeProvider>
@@ -16,6 +17,7 @@ createRoot(document.getElementById('app')).render(
         <Route path='/' element={<Landing />} />
         <Route path='/dashboard' element={<Dashboard />} />
         <Route path='/stocks' element={<Stocks />} />
+        <Route path='/users' element={<Users />} />
         <Route path='/settings' element={<Settings />} />
       </Routes>
     </Router>

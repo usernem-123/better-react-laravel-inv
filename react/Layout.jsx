@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect , useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from './Themecontext';
 
@@ -9,16 +9,36 @@ export default function Layout({ children }) {
   const menuItems = [
     { icon: 'fas fa-home', label: 'Home', id: 'home', href: '/dashboard' },
     { icon: 'fas fa-cube', label: 'Stocks', id: 'stocks', href: '/stocks' },
+    { icon: 'fas fa-users', label: 'Users', id: 'users', href: '/users', role: 'admin' },
     { icon: 'fas fa-cog', label: 'Settings', id: 'settings', href: '/settings' },
     { icon: 'fas fa-sign-out-alt', label: 'Logout', id: 'logout', href: null },
   ];
+
+  const [name , setName] = useState('User');
+  const [role, setRole] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/auth/user', {
+      credentials: 'include',
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success) {
+          navigate('/auth');
+          return;
+        }
+        setName(data.data.name);
+        setRole(data.data.role);
+      })
+      .catch(() => navigate('/auth'));
+  }, []);
 
   const handleLogout = async () => {
     try {
       // Get CSRF token from meta tag
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-      const response = await fetch('/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -28,19 +48,17 @@ export default function Layout({ children }) {
       });
 
       const text = await response.text();
-      console.log('Raw logout response:', text);
 
       try {
         const data = JSON.parse(text);
 
         if (data.success) {
-          localStorage.removeItem('user');
           navigate('/auth');
         } else {
           console.error('Logout failed:', data.message);
         }
       } catch (parseErr) {
-        console.error('JSON parse error. Response was:', text.substring(0, 200));
+      console.error('Logout parse error. Response was:', text.substring(0, 200));
       }
     } catch (err) {
       console.error('Logout error:', err);
@@ -66,7 +84,7 @@ export default function Layout({ children }) {
             className="w-15 h-15 object-contain"
           />
           <div className="flex items-center gap-4">
-            <span className="text-gray-700 dark:text-gray-300 font-semibold">Welcome, User</span>
+            <span className="text-gray-700 dark:text-gray-300 font-semibold">Welcome, {name}</span>
             <i className="fas fa-user-circle text-gray-700 dark:text-gray-300 text-2xl cursor-pointer"></i>
           </div>
         </div>
@@ -78,7 +96,9 @@ export default function Layout({ children }) {
 
         {/* Floating Menu - Left side */}
         <div className="fixed left-6 top-1/2 transform -translate-y-1/2 flex flex-col gap-6">
-          {menuItems.map((item) => (
+          {menuItems
+            .filter(item => !item.role || item.role === role)
+            .map((item) => (
             <div
               key={item.id}
               className="group relative flex items-center gap-3 cursor-pointer"
